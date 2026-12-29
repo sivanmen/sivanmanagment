@@ -57,6 +57,8 @@ collections:
           - { label: Guides, value: guides }
           - { label: Rentals, value: rentals }
           - { label: Maintenance, value: maintenance }
+          - { label: Property management, value: management }
+          - { label: Remote ownership, value: ownership }
           - { label: Market, value: market }
           - { label: News, value: news }
       - name: cover
@@ -71,5 +73,11 @@ collections:
       - { name: coverUpload, label: Upload a cover (optional), widget: image, i18n: duplicate, required: false }
       - { name: coverAlt, label: Cover description (alt text), widget: string, i18n: true, required: false }
       - { name: author, label: Author, widget: string, i18n: duplicate, default: Sivan Management }
+      - { name: order, label: Order among same-day articles (optional), widget: number, value_type: int, i18n: duplicate, required: false }
+      - { name: seoTitle, label: Google title (optional), widget: string, i18n: true, required: false, hint: 'Up to 90 characters; empty = headline + brand' }
+      - { name: seoDescription, label: Google description (optional), widget: text, i18n: true, required: false, hint: 'Up to 200 characters; empty = summary' }
+      - { name: keywords, label: Keywords (optional), widget: string, i18n: true, required: false }
+      - { name: answer, label: Short answer box (optional), widget: text, i18n: true, required: false, hint: 'Also turns on the table of contents' }
+      - { name: related, label: Related article slugs (optional), widget: list, i18n: duplicate, required: false }
       - { name: draft, label: Draft (hidden from the site), widget: boolean, i18n: duplicate, default: false }
       - { name: body, label: Article, widget: markdown, i18n: true }

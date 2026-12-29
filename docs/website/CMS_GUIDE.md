@@ -40,6 +40,13 @@ URL: **https://sivanmanagment.com/admin/** (after launch; locally `http://localh
 - Uploaded images: `apps/web/public/uploads/`
 - Schema (what fields are valid): `apps/web/src/content.config.ts` — a bad field fails the build, so the live site is never broken by a typo.
 
+### Long-form articles (optional fields)
+`answer` adds the "Short answer" box and a table of contents; `related` picks the three closing articles;
+`seoTitle` / `seoDescription` / `keywords` override what Google sees; `order` sorts articles of the same date.
+Setting `author` to `Sivan Menahem` adds the founder byline, author box, breadcrumbs and FAQ structured data
+(each `###` heading becomes a question, so keep `###` for questions only). `> text` renders as a highlighted note.
+Covers in `public/insights/media/` need two files: `<slug>-1536.webp` and `<slug>-768.webp`.
+
 ### Optional: OAuth login instead of tokens
 Deploy the Sveltia CMS Authenticator (Cloudflare Worker) and add `base_url: https://<worker>` under
 `backend:` in `apps/web/public/admin/config.yml`. See the Sveltia CMS documentation.
