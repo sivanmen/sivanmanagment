@@ -408,6 +408,16 @@ Until these are set, each service stays in "skipped/degraded" mode and the UI sh
 
 ---
 
+## 2026-12-29 — Website: December articles existed only on the server
+
+**Problem:** 24 article pages (12 topics, EN + HE) were uploaded to cPanel on 2026-12-09 as built HTML and never added to the source. The next full deploy would have deleted them.
+
+**Fix:** Articles imported into `apps/web/src/content/insights/{en,he}`, covers into `public/insights/media`. The article template now supports the short answer box, table of contents, founder byline, FAQ/breadcrumb structured data and chosen related articles; two categories added (`management`, `ownership`). `check:i18n` no longer fails the deploy when an article is missing outside English and Hebrew.
+
+**How Verified:** Production build compared with the live pages: body text, heading anchors, links, title, description, structured data and related articles match on all 24; the sitemap lists the same 248 URLs. Reading time differs by 1–2 minutes on 15 pages.
+
+---
+
 ## 2026-11-24 — Website: owner's real form submissions silently dropped (honeypot autofilled)
 
 **Problem:** Owner submitted the form twice (Chrome, macOS); access log showed `POST /api/lead/ 200` and a redirect to /thank-you/, but no e-mail and no log entry. The hidden honeypot field (`name="website"`, label "Company website") was filled by Chrome autofill, and the endpoint answered "ok" without delivering or logging.

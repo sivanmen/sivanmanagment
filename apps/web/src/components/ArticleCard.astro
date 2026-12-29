@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { img } from '~/lib/images';
-import { formatDate, readingMinutes, parseId, coverOf, type Insight } from '~/lib/insights';
+import { formatDate, readingMinutes, parseId, coverOf, uploadedCover, type Insight } from '~/lib/insights';
 import { getDict } from '~/i18n';
 import { localizePath, type Locale } from '~/i18n/config';
 interface Props { entry: Insight; locale: Locale; index?: number; featured?: boolean }
@@ -17,7 +17,7 @@ const cat = (t.insights.categories as Record<string, string>)[entry.data.categor
 <a href={href} class:list={['art', { 'art--featured': featured }]} data-reveal style={`--d:${index * 80}ms`} lang={entryLocale !== locale ? 'en' : undefined}>
   <div class="art-media">
     {isUpload
-      ? <img src={cover} alt="" loading="lazy" decoding="async" />
+      ? <img {...uploadedCover(cover, 768)} alt={entry.data.coverAlt ?? ''} sizes={featured ? '(min-width: 1024px) 60vw, 100vw' : '(min-width: 1024px) 33vw, 100vw'} loading="lazy" decoding="async" />
       : <Image src={local.src} alt="" widths={[480, 960]} sizes={featured ? '(min-width: 1024px) 60vw, 100vw' : '(min-width: 1024px) 33vw, 100vw'} />}
   </div>
   <div class="art-body">

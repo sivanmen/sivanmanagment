@@ -7,9 +7,10 @@ import ArticleCard from '~/components/ArticleCard.astro';
 import Icon from '~/components/Icon.astro';
 import { getDict } from '~/i18n';
 import { langParam, localizePath, LOCALES, type Locale } from '~/i18n/config';
-import { allInsights, parseId, formatDate, readingMinutes, insightsFor, coverOf, type Insight } from '~/lib/insights';
+import { allInsights, parseId, formatDate, readingMinutes, insightsFor, coverOf, uploadedCover, faqOf, type Insight } from '~/lib/insights';
 import { img } from '~/lib/images';
 import { COMPANY } from '~/lib/company';
+import { FOUNDER_AUTHOR, FOUNDER_URL, founderCopy } from '~/lib/founder';
 
 export async function getStaticPaths() {
   const all = await allInsights();
@@ -21,45 +22,105 @@ export async function getStaticPaths() {
 }
 const { entry, locale, slug, alternates } = Astro.props as { entry: Insight; locale: Locale; slug: string; alternates: Locale[] };
 const t = getDict(locale);
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const d = entry.data;
 const coverKey = coverOf(entry);
 const isUpload = coverKey.startsWith('/');
 const cover = img(coverKey);
-const more = (await insightsFor(locale)).filter((e) => e.id !== entry.id).slice(0, 3);
+const others = (await insightsFor(locale)).filter((e) => e.id !== entry.id);
+const related = (d.related ?? []).flatMap((s) => others.filter((e) => parseId(e).slug === s));
+const more = (related.length ? related : others).slice(0, 3);
+const byFounder = d.author === FOUNDER_AUTHOR;
+const fc = founderCopy(locale);
+const toc = d.answer ? headings.filter((h) => h.depth === 2) : [];
+const updated = d.updated ?? d.date;
 const site = Astro.site!;
 const url = new URL(localizePath(`/insights/${slug}/`, locale), site).href;
+const inLanguage = locale === 'zh-cn' ? 'zh-CN' : locale;
+const metaDescription = d.seoDescription || d.description;
+const coverUrl = isUpload ? new URL(coverKey, site).href : undefined;
+const catLabels = t.insights.categories as Record<string, string>;
+const cat = catLabels[d.category] ?? d.category;
+const founderLd = {
+  '@context': 'https://schema.org', '@type': 'BlogPosting', '@id': `${url}#article`,
+  headline: d.title, description: metaDescription, inLanguage,
+  image: coverUrl && { '@type': 'ImageObject', url: coverUrl, width: 1536, height: 1024, caption: d.coverAlt },
+  datePublished: d.date.toISOString(), dateModified: updated.toISOString(),
+  author: {
+    '@type': 'Person', name: FOUNDER_AUTHOR, alternateName: 'סיון מנחם', jobTitle: 'Founder & CEO',
+    worksFor: { '@type': 'Organization', name: 'Sivan Invest Group', url: 'https://sivaninvestgroup.com/' }, url: FOUNDER_URL,
+  },
+  publisher: { '@id': new URL('/#organization', site).href },
+  mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+  articleSection: cat, keywords: d.keywords ?? undefined,
+};
+const crumbs = [
+  { name: t.common.nav.breadcrumbHome, path: localizePath('/', locale) },
+  { name: t.common.nav.insights, path: localizePath('/insights/', locale) },
+  { name: d.title, path: localizePath(`/insights/${slug}/`, locale) },
+];
+const crumbLd = {
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.path, site).href })),
+};
+const faq = byFounder ? faqOf(entry.body) : [];
+const faqLd = {
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+};
 const articleLd = {
   '@context': 'https://schema.org', '@type': 'Article',
-  headline: d.title, description: d.description, inLanguage: locale === 'zh-cn' ? 'zh-CN' : locale,
-  datePublished: d.date.toISOString(), dateModified: (d.updated ?? d.date).toISOString(),
+  headline: d.title, description: d.description, inLanguage,
+  datePublished: d.date.toISOString(), dateModified: updated.toISOString(),
   author: { '@type': 'Organization', name: d.author }, publisher: { '@id': new URL('/#organization', site).href },
   mainEntityOfPage: url,
 };
-const cat = (t.insights.categories as Record<string, string>)[d.category] ?? d.category;
+const jsonLd = byFounder ? [founderLd, crumbLd, ...(faq.length ? [faqLd] : [])] : [articleLd];
 ---
-<BaseLayout locale={locale} path={`/insights/${slug}/`} title={`${d.title} | ${COMPANY.brand}`} description={d.description} type="article" alternates={alternates} jsonLd={[articleLd]}>
+<BaseLayout locale={locale} path={`/insights/${slug}/`} title={d.seoTitle || `${d.title} | ${COMPANY.brand}`} description={metaDescription} image={isUpload ? coverKey : undefined} type="article" alternates={alternates} jsonLd={jsonLd}>
   <article>
     <header class="art-hero section--dark grain">
       <div class="aurora" aria-hidden="true"></div>
       <div class="container-narrow relative stack" style="--stack:1.25rem">
+        {byFounder && (
+          <nav aria-label="Breadcrumb" class="crumbs" data-reveal="fade">
+            <ol>{crumbs.map((c, i) => <li>{i < crumbs.length - 1 ? <><a href={c.path}>{c.name}</a> /</> : <span aria-current="page">{c.name}</span>}</li>)}</ol>
+          </nav>
+        )}
         <a href={localizePath('/insights/', locale)} class="link-arrow back" data-reveal="fade"><Icon name="arrow" size={18} class="arrow flip" />{t.insights.back}</a>
         <p class="meta" data-reveal="fade"><span class="chip">{cat}</span><time datetime={d.date.toISOString()}>{formatDate(d.date, locale)}</time><span>· {readingMinutes(entry.body)} {t.common.common.minutesRead}</span></p>
         <h1 class="h-1" data-split>{d.title}</h1>
         <p class="lead" data-reveal>{d.description}</p>
-        <p class="muted" data-reveal>{t.insights.author} {d.author}</p>
+        {byFounder
+          ? <p class="muted" data-reveal>{t.insights.author} <a href={FOUNDER_URL} rel="author">{fc.name}</a> · {fc.updated} <time datetime={updated.toISOString()}>{formatDate(updated, locale)}</time></p>
+          : <p class="muted" data-reveal>{t.insights.author} {d.author}</p>}
       </div>
     </header>
     <div class="container cover-wrap">
       <div class="media cover" data-reveal="scale">
         {isUpload
-          ? <img src={coverKey} alt={d.coverAlt ?? ''} loading="eager" />
+          ? <img {...uploadedCover(coverKey)} alt={d.coverAlt ?? ''} sizes="(min-width: 1280px) 1280px, 100vw" loading="eager" fetchpriority="high" decoding="async" />
           : <Image src={cover.src} alt={d.coverAlt ?? cover.alt} widths={[768, 1280, 1600]} sizes="(min-width: 1280px) 1280px, 100vw" loading="eager" />}
       </div>
+      {byFounder && isUpload && <p class="figcap">{fc.imageNote}</p>}
     </div>
     <div class="container-narrow prose body">
+      {d.answer && <p class="answer"><span class="answer-label">{fc.shortAnswer}</span>{d.answer}</p>}
+      {toc.length > 1 && (
+        <nav class="toc" aria-labelledby="toc-h">
+          <h2 id="toc-h">{fc.contents}</h2>
+          <ol>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+        </nav>
+      )}
       <Content />
-      <p class="disclaimer"><Icon name="shield" size={18} />{t.insights.disclaimer}</p>
+      {byFounder && (
+        <>
+          <p class="group">{fc.groupLine}</p>
+          <p class="group">{fc.group}</p>
+          <div class="author-box"><div class="av" aria-hidden="true">SM</div><p><strong>{fc.aboutLabel}</strong> {fc.about}</p></div>
+        </>
+      )}
+      <p class="disclaimer"><Icon name="shield" size={18} />{byFounder ? fc.disclaimer : t.insights.disclaimer}</p>
     </div>
   </article>
 
@@ -85,4 +146,15 @@ const cat = (t.insights.categories as Record<string, string>)[d.category] ?? d.c
   .disclaimer { display: flex; gap: 0.75rem; margin-top: 3rem; padding: 1.1rem 1.25rem; border-radius: var(--radius); background: var(--lilac); font-size: 0.9rem; color: var(--violet-700); }
   .disclaimer :global(svg) { flex: none; margin-top: 0.2rem; }
   .more-title { margin-bottom: 2.5rem; }
+  .crumbs ol { display: flex; flex-wrap: wrap; gap: 0.5em; list-style: none; padding: 0; margin: 0; font-size: 0.9rem; opacity: 0.8; }
+  .figcap { font-size: 0.85rem; opacity: 0.7; margin-top: 0.5em; text-align: center; }
+  .answer { border-inline-start: 3px solid var(--violet-text); padding: 0.9em 1.1em; margin: 0 0 1.6em; background: rgba(107, 56, 212, 0.06); border-radius: 10px; }
+  .answer-label { display: block; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; margin-bottom: 0.3em; }
+  .toc { border: 1px solid rgba(127, 127, 127, 0.25); border-radius: 12px; padding: 1em 1.3em; margin: 0 0 2em; }
+  .toc h2 { font-size: 1rem; margin: 0 0 0.5em; }
+  .toc ol { margin: 0; }
+  .group { font-size: 1rem; opacity: 0.85; }
+  .author-box { display: flex; gap: 1em; align-items: flex-start; border-top: 1px solid rgba(127, 127, 127, 0.25); padding-top: 1.4em; margin-top: 2.2em; }
+  .author-box .av { flex: 0 0 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #6b38d4; color: #fff; font-weight: 600; }
+  .author-box p { margin: 0; font-size: 1rem; }
 </style>

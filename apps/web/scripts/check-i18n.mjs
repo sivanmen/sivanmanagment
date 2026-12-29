@@ -1,5 +1,6 @@
 // Verifies every locale has the same JSON keys/array lengths as English
-// and that every English article has a translation in each locale.
+// and that every English article has a Hebrew version. Articles missing in the other
+// languages are listed as notes only: an article may be published in some languages.
 // Usage: pnpm --filter web check:i18n   (exit code 1 on problems)
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +9,7 @@ const LOCALES = ['he', 'el', 'fr', 'de', 'nl', 'ru', 'zh-cn'];
 const root = new URL('../src/', import.meta.url).pathname;
 const nsFiles = readdirSync(join(root, 'i18n/locales/en')).filter((f) => f.endsWith('.json'));
 const problems = [];
+const notes = [];
 
 function compare(a, b, path, where) {
   if (Array.isArray(a)) {
@@ -33,9 +35,10 @@ for (const loc of LOCALES) {
   }
   const enArticles = readdirSync(join(root, 'content/insights/en'));
   for (const a of enArticles) {
-    if (!existsSync(join(root, 'content/insights', loc, a))) problems.push(`${loc}: article not translated: ${a}`);
+    if (!existsSync(join(root, 'content/insights', loc, a))) (loc === 'he' ? problems : notes).push(`${loc}: article not translated: ${a}`);
   }
 }
 
+if (notes.length) console.log(`${notes.length} article translation(s) not written yet (allowed).`);
 if (problems.length) { console.error(problems.join('\n')); console.error(`\n${problems.length} problem(s).`); process.exit(1); }
-console.log(`i18n OK — ${LOCALES.length} locales × ${nsFiles.length} namespaces, articles complete.`);
+console.log(`i18n OK — ${LOCALES.length} locales × ${nsFiles.length} namespaces, Hebrew articles complete.`);

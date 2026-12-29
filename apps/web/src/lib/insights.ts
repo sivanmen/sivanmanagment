@@ -12,7 +12,7 @@ export function parseId(entry: Insight): { locale: Locale; slug: string } {
 
 export async function allInsights(): Promise<Insight[]> {
   const items = await getCollection('insights', ({ data }) => import.meta.env.DEV || !data.draft);
-  return items.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  return items.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || (a.data.order ?? 999) - (b.data.order ?? 999));
 }
 
 export async function insightsFor(locale: Locale): Promise<Insight[]> {
@@ -29,6 +29,23 @@ export async function translationsOf(key: string): Promise<Partial<Record<Locale
 /** Effective cover: an uploaded image path wins over the built-in image key. */
 export function coverOf(entry: Insight): string {
   return entry.data.coverUpload || entry.data.cover;
+}
+
+/**
+ * Covers in public/insights/media ship in two widths (<slug>-1536.webp and <slug>-768.webp).
+ * Returns responsive attributes for those, or just `src` for any other uploaded path.
+ */
+export function uploadedCover(path: string, preferred: 768 | 1536 = 1536) {
+  const m = path.match(/^(\/insights\/media\/.+)-1536\.webp$/);
+  if (!m) return { src: path };
+  return { src: `${m[1]}-${preferred}.webp`, srcset: `${m[1]}-768.webp 768w, ${m[1]}-1536.webp 1536w`, width: 1536, height: 1024 };
+}
+
+const plain = (md: string) => md.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*/g, '').trim();
+
+/** Questions (### headings) and the first paragraph under each, for FAQPage structured data. */
+export function faqOf(body: string | undefined): { q: string; a: string }[] {
+  return [...(body ?? '').matchAll(/^### (.+)\n+([^\n]+)/gm)].map((m) => ({ q: plain(m[1]).replace(/^\d+\.\s+/, ''), a: plain(m[2]) }));
 }
 
 export function readingMinutes(body: string | undefined): number {

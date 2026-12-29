@@ -5,7 +5,7 @@ import ArticleCard from '~/components/ArticleCard.astro';
 import CtaBand from '~/components/CtaBand.astro';
 import { getDict } from '~/i18n';
 import { localePaths, localizePath, type Locale } from '~/i18n/config';
-import { insightsFor } from '~/lib/insights';
+import { insightsFor, parseId } from '~/lib/insights';
 
 export const getStaticPaths = localePaths;
 const { locale } = Astro.props as { locale: Locale };
@@ -15,10 +15,22 @@ const posts = await insightsFor(locale);
 const english = posts.length ? [] : await insightsFor('en');
 const [featured, ...rest] = posts;
 const cats = [...new Set(posts.map((p) => p.data.category))];
+const listed = posts.length ? posts : english;
+const listLd = {
+  '@context': 'https://schema.org', '@type': 'CollectionPage', name: t.common.nav.insights,
+  url: new URL(localizePath('/insights/', locale), Astro.site).href, inLanguage: locale === 'zh-cn' ? 'zh-CN' : locale,
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: listed.map((p, k) => {
+      const { slug, locale: l } = parseId(p);
+      return { '@type': 'ListItem', position: k + 1, url: new URL(localizePath(`/insights/${slug}/`, l), Astro.site).href, name: p.data.title };
+    }),
+  },
+};
 const catLabels = i.categories as Record<string, string>;
 const catLabel = (c: string) => catLabels[c] ?? c;
 ---
-<BaseLayout locale={locale} path="/insights/" title={i.seoTitle} description={i.seoDescription}>
+<BaseLayout locale={locale} path="/insights/" title={i.seoTitle} description={i.seoDescription} jsonLd={[listLd]}>
   <PageHero locale={locale} eyebrow={i.eyebrow} title={i.title} lead={i.lead} crumbs={[{ label: t.common.nav.insights }]} />
 
   <section class="section">

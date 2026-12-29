@@ -175,6 +175,13 @@ ul { margin: 0; padding: 0; list-style: none; }
 .prose li { margin-bottom: 0.45em; }
 .prose a { color: var(--violet-text); text-decoration: underline; text-underline-offset: 3px; }
 .prose strong { font-weight: 500; color: var(--text); }
+.prose h2, .prose h3 { scroll-margin-top: 6rem; }
+.prose .table-scroll { overflow-x: auto; margin: 0 0 1.6em; -webkit-overflow-scrolling: touch; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.5; }
+.prose th, .prose td { border: 1px solid rgba(127, 127, 127, 0.3); padding: 0.6em 0.75em; text-align: start; vertical-align: top; }
+.prose thead th { background: rgba(107, 56, 212, 0.08); font-weight: 600; }
+.prose blockquote { border-radius: 12px; padding: 1em 1.2em; margin: 0 0 1.6em; background: rgba(127, 127, 127, 0.08); }
+.prose blockquote p:last-child { margin-bottom: 0; }
 
 /* ---------- Buttons ---------- */
 .btn {
